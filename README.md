@@ -30,7 +30,18 @@ Built to make complex car information easy to understand, browse, and compare. C
 - [Vitest](https://vitest.dev) + Testing Library for tests
 - [shadcn/ui](https://ui.shadcn.com) components
 
-Static car data is maintained in `src/data/cars.ts`.
+### Backend
+
+- [Next.js](https://nextjs.org) 16 App Router — Route Handlers (`src/app/api/**`), Server Actions (`src/app/auth/**`, admin), and proxy middleware (`src/proxy.ts`)
+- [Prisma](https://www.prisma.io) 7 ORM — schema and migrations in `prisma/`, generated client in `src/generated/prisma`, data access in `src/lib/services/`
+- [`@prisma/adapter-pg`](https://www.npmjs.com/package/@prisma/adapter-pg) + [`pg`](https://node-postgres.com) — PostgreSQL driver adapter for the pooled runtime connection
+- [Neon Postgres](https://neon.tech) — primary database for cars, brands, models, specs, features, and image credits (`DATABASE_URL` pooled at runtime, `DATABASE_URL_UNPOOLED` for Prisma CLI/migrations)
+- [Neon Auth](https://neon.tech/docs/neon-auth/overview) (Managed Better Auth via `@neon/auth`) — authentication, sessions, `/api/auth/[...path]` handler, `auth.middleware` for `/admin/:path*`, and `withAuth` guard for mutating API routes
+- [Zod](https://zod.dev) — request and form validation (`src/lib/parse/`, `src/lib/schema.ts`, auth schemas)
+- `dotenv` — loads env vars for `prisma.config.ts`
+- [Docker Compose](https://docs.docker.com/compose/) — local PostgreSQL 18 for development
+
+Static reference/SEO data is maintained in `src/data/cars.ts`; the catalog source of truth is Neon Postgres.
 
 ---
 
@@ -71,13 +82,18 @@ The site auto-updates as you edit files.
 ## Project Structure
 
 ```
+prisma/
+  schema.prisma   # Database schema
+  migrations/     # SQL migrations
 src/
-  app/            # Routes: /, /compare, /car/[id], /credits, /disclaimer
+  app/            # Routes (/, /compare, /car/[id], /admin, /auth) and /api Route Handlers
   components/     # UI, car, compare, and filter components
   constants/      # Static configuration
   data/           # cars.ts, features.ts, credits.ts
+  generated/prisma/ # Generated Prisma client
   i18n/           # next-intl routing and request config
-  lib/            # types, utils, site helpers
+  lib/            # services/, parse/, dto/, auth/, prisma.ts, types, utils
+  proxy.ts        # Neon Auth middleware for /admin
   test/           # Test setup
 messages/
   en.json         # English translations
@@ -88,7 +104,8 @@ messages/
 
 ## Data
 
-- Car data lives in `src/data/cars.ts` with typed models in `src/lib/types.ts`.
+- The catalog is stored in Neon Postgres via Prisma (`prisma/schema.prisma`); queries live in `src/lib/services/` and API routes in `src/app/api/`.
+- `src/data/cars.ts` holds static reference/SEO data only; shared types and `formatPrice` live in `src/lib/types.ts`.
 - All prices are in Thai Baht (THB), formatted via the `formatPrice` helper.
 - Powertrains are classified as `ICE`, `HEV` (with subtypes `MHEV`, `HEV`, `PHEV`, `REEV/EREV`), or `EV`.
 - Real car photos can be placed in `public/images/cars/` and referenced by the `image` property; placeholder gradients are shown when no photo exists.
